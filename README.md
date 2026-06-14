@@ -1,6 +1,6 @@
 # Odysseus
 
-> **Fork notice:** This is a fork of [pewdiepie-archdaemon/odysseus](https://github.com/pewdiepie-archdaemon/odysseus) (AGPL-3.0). It fixes the out-of-the-box "no models" bug (local servers are now auto-registered on startup) and cleans up spurious embedding warnings. See [FORK_NOTES.md](FORK_NOTES.md) for the full list of faults found and changes made. All original credit and license are preserved.
+> **Fork notice:** This is a fork of [pewdiepie-archdaemon/odysseus](https://github.com/pewdiepie-archdaemon/odysseus) (AGPL-3.0). It fixes the out-of-the-box "no models" bug (local servers are now auto-registered on startup), cleans up spurious embedding warnings, and patches a security issue where the agent's file tools could read Odysseus's own secret store. See [FORK_NOTES.md](FORK_NOTES.md) for all changes and [SECURITY_AUDIT.md](SECURITY_AUDIT.md) for the full security review. All original credit and license are preserved.
 
 > **Branch note:** `dev` is the default branch and contains the latest development changes, but it may be unstable. For the more stable curated branch, use [`main`](https://github.com/pewdiepie-archdaemon/odysseus/tree/main).
 

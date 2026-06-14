@@ -49,6 +49,28 @@ a default install (×3, once per collection).
 configured (reusing the existing `_load_custom_endpoint()` helper). When one *is*
 configured but fails, it still warns legitimately.
 
+### 4. Security: agent file tools can no longer read Odysseus's own secrets  (`src/tool_execution.py`)
+**Problem.** The agent's `read_file`/`write_file` tools are confined to allowed
+roots, one of which is `DATA_DIR` — where Odysseus stores its **own** secrets
+(`sessions.json` live tokens, `auth.json` password hash, `.app_key` API-key
+encryption key, `app.db`). The sensitive-path deny-list blocked *external*
+secrets (`.ssh`, `.env`, SSH keys) but not these, so a prompt-injected agent
+(malicious email / web page / document / MCP output) could read session tokens →
+**account takeover**, or `.app_key` + `app.db` → **decrypt stored API keys**.
+
+**Fix.** Added Odysseus's own secret files to the deny-list so they're rejected
+regardless of root. Verified: those files are now blocked while ordinary `data/`
+files remain accessible. Full write-up and other findings in
+[SECURITY_AUDIT.md](SECURITY_AUDIT.md).
+
+---
+
+## Security audit
+A full source-level security review is in [SECURITY_AUDIT.md](SECURITY_AUDIT.md)
+— 6 findings (1 High fixed here, the rest documented with remediation) plus the
+areas checked and found solid. Odysseus is, overall, a security-conscious
+codebase; the audit is meant to help harden it further.
+
 ---
 
 ## Observed but intentionally NOT changed

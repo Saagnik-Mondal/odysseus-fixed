@@ -64,6 +64,12 @@ _SENSITIVE_BASENAMES: set[str] = {
 _SENSITIVE_FILE_PATTERNS: tuple[str, ...] = (
     "authorized_keys", "id_rsa", "id_ed25519", "id_ecdsa",
     "known_hosts",
+    # Odysseus's OWN secret/credential store lives under DATA_DIR, which is an
+    # allowed root for the agent file tools. The deny-list above only covered
+    # *external* secrets, leaving session tokens, the password hash, the API-key
+    # encryption key, and the app DB readable (and writable) by a prompt-injected
+    # agent. Block them by name regardless of which root they sit under.
+    "auth.json", "sessions.json", "app.db", "scheduled_emails.db", ".app_key",
 )
 
 
