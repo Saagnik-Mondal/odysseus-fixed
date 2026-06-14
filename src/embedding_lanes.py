@@ -256,12 +256,17 @@ def build_embedding_lanes(base_name: str) -> List[EmbeddingLane]:
     chroma_client = get_chroma_client()
     lanes: List[EmbeddingLane] = []
 
-    try:
-        custom = _build_custom_client()
-        if custom is not None:
-            lanes.append(_create_lane(chroma_client, base_name, LANE_CUSTOM, custom))
-    except Exception as e:
-        logger.warning("Custom embedding lane unavailable for %s: %s", base_name, e)
+    # Only build the custom HTTP lane when an embedding endpoint is actually
+    # configured (EMBEDDING_URL or a persisted admin endpoint). On a default
+    # install nothing is set, so skip silently and let FastEmbed be the lane —
+    # warning here would be noise on every boot.
+    if _load_custom_endpoint():
+        try:
+            custom = _build_custom_client()
+            if custom is not None:
+                lanes.append(_create_lane(chroma_client, base_name, LANE_CUSTOM, custom))
+        except Exception as e:
+            logger.warning("Custom embedding lane unavailable for %s: %s", base_name, e)
 
     try:
         fastembed = _build_fastembed_client()

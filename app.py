@@ -971,6 +971,59 @@ async def _startup_event():
 
     _startup_tasks.append(asyncio.create_task(_warmup_endpoints()))
 
+    # Auto-register discovered LOCAL model servers (Ollama, llama.cpp, LM Studio,
+    # Apfel, …) on boot so models appear in the picker out of the box. Without
+    # this, a fresh install discovers local servers and logs them, but the model
+    # picker stays empty until the user manually adds an endpoint in Settings —
+    # the #1 "I installed it but there are no models" confusion. Only loopback
+    # hosts are seeded (so a reachable Docker host alias can't create a duplicate
+    # of the same server), and existing rows are never duplicated.
+    async def _seed_local_endpoints():
+        try:
+            if not model_discovery:
+                return
+            disco = await asyncio.to_thread(model_discovery.discover_models)
+            items = (disco or {}).get("items", []) if isinstance(disco, dict) else []
+            if not items:
+                return
+            from core.database import SessionLocal as _SL, ModelEndpoint as _ME
+            import uuid as _uuid
+            import json as _json
+            _PORT_NAMES = {11434: "Ollama", 11435: "Apfel", 1234: "LM Studio"}
+            created = 0
+            db = _SL()
+            try:
+                for it in items:
+                    host = (it.get("host") or "").strip()
+                    port = it.get("port")
+                    models = it.get("models") or []
+                    if host not in ("localhost", "127.0.0.1") or not port or not models:
+                        continue
+                    base_url = f"http://{host}:{port}/v1"
+                    if db.query(_ME).filter(_ME.base_url == base_url).first():
+                        continue
+                    name = it.get("provider") or _PORT_NAMES.get(int(port), f"{host}:{port}")
+                    db.add(_ME(
+                        id=_uuid.uuid4().hex,
+                        name=name,
+                        base_url=base_url,
+                        is_enabled=True,
+                        cached_models=_json.dumps(models),
+                        endpoint_kind="local",
+                        model_type="llm",
+                        owner=None,
+                    ))
+                    created += 1
+                if created:
+                    db.commit()
+                    logger.info(f"[startup] Auto-registered {created} local model endpoint(s)")
+            finally:
+                db.close()
+        except Exception as e:
+            logger.warning(f"Local endpoint auto-seed skipped (non-critical): {type(e).__name__}: {e}")
+
+    _startup_tasks.append(asyncio.create_task(_seed_local_endpoints()))
+
     # Keep-alive: ping endpoints every 60 seconds to prevent cold starts
     async def _keepalive_loop():
         while True:
