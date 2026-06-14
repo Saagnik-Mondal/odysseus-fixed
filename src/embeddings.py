@@ -228,9 +228,14 @@ def get_embedding_client():
         if api_key:
             from src.secret_storage import decrypt
             os.environ["EMBEDDING_API_KEY"] = decrypt(api_key)
-    # Try the HTTP embedding API — unless we already found it down this process
-    # (avoids paying the connect timeout again on every RAG/memory/tool probe).
-    if not _http_embed_down:
+    # Only use the HTTP embedding API when an endpoint is explicitly configured
+    # (EMBEDDING_URL in env or a persisted endpoint saved from the admin panel).
+    # Without one, go straight to local FastEmbed — the documented zero-config
+    # default — instead of probing a hardcoded Ollama URL that 404s on a fresh
+    # install (the default embedding model isn't pulled) and logs a spurious
+    # warning on every boot.
+    explicit_endpoint = bool(persisted.get("url") or os.getenv("EMBEDDING_URL"))
+    if explicit_endpoint and not _http_embed_down:
         try:
             client = EmbeddingClient()
             client.get_sentence_embedding_dimension()  # health check
