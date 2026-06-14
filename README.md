@@ -1,8 +1,21 @@
 # Odysseus
 
-> **Fork notice:** This is a fork of [pewdiepie-archdaemon/odysseus](https://github.com/pewdiepie-archdaemon/odysseus) (AGPL-3.0). It fixes the out-of-the-box "no models" bug (local servers are now auto-registered on startup), cleans up spurious embedding warnings, and patches a security issue where the agent's file tools could read Odysseus's own secret store. See [FORK_NOTES.md](FORK_NOTES.md) for all changes and [SECURITY_AUDIT.md](SECURITY_AUDIT.md) for the full security review. All original credit and license are preserved.
+> **Fork of [pewdiepie-archdaemon/odysseus](https://github.com/pewdiepie-archdaemon/odysseus)** (AGPL-3.0). All original credit and license are preserved.
 
-> **Branch note:** `dev` is the default branch and contains the latest development changes, but it may be unstable. For the more stable curated branch, use [`main`](https://github.com/pewdiepie-archdaemon/odysseus/tree/main).
+## What this fork fixes
+
+Tested on Apple Silicon (M1, 8 GB) with a native `start-macos.sh` install and local models via Ollama.
+
+| # | Area | Fix |
+|---|------|-----|
+| 1 | **"No models" out of the box** | A fresh install discovered local model servers (Ollama, llama.cpp, LM Studio, Apfel) but never added them to the picker, so it showed **zero models** until you manually added an endpoint. Now they're **auto-registered on startup** — loopback-only, dedup-safe, failure-isolated. `app.py` |
+| 2 | **Noisy boot warnings** | Removed a spurious `HTTP embedding API unavailable` 404 logged on every boot (it probed an Ollama embedding model that isn't pulled). Now it uses local FastEmbed directly, as documented. `src/embeddings.py` |
+| 3 | **More boot warnings** | Removed the follow-on `Custom embedding lane unavailable` warnings (×3) from the same root cause. `src/embedding_lanes.py` |
+| 4 | **🔒 Security (High)** | The agent's `read_file`/`write_file` tools could reach Odysseus's **own** secret store — `data/sessions.json` (live tokens), `data/auth.json` (password hash), `data/.app_key` (API-key encryption key), `data/app.db` — because `DATA_DIR` is an allowed root and only *external* secrets were deny-listed. A prompt-injected agent could steal a session (account takeover) or decrypt stored API keys. **Fixed** by deny-listing these files. `src/tool_execution.py` |
+
+Full write-ups: **[FORK_NOTES.md](FORK_NOTES.md)** (all changes + rationale) and **[SECURITY_AUDIT.md](SECURITY_AUDIT.md)** (complete source-level security review: 6 findings + what was checked and found solid).
+
+> **Branch note:** `dev` is the default and active branch of this fork.
 
 ```
 ───────────────────────────────────────────────
